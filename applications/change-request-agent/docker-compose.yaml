@@ -16,7 +16,7 @@ services:
       CRA_ADMIN_PASSWORD: "${CRA_ADMIN_PASSWORD:-}"
       CRA_SECRET_KEY: "${CRA_SECRET_KEY:-}"
     ports:
-      - "${WEB_PORT:-8080}:8080"  # web UI and API; host port set by the Web Port parameter
+      - "${WEB_PORT:-8101}:8080"  # web UI and API (container port 8080); host port set by the Web Port parameter
     volumes:
       - cra-data:/data            # SQLite database, snapshots and (if generated) the credential encryption key
     # Same hardening as run.sh (ACP adds no-new-privileges itself). The image's HEALTHCHECK runs `cra healthcheck`.

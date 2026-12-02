@@ -90,6 +90,10 @@ spec:
         method: docker-compose
         manifest: applications/change-request-agent/docker-compose.yaml
         primary_service: cra
+      application_url:             # link shown for deployed instances; ACP fills in the host and the published host port (default 8101)
+        port: 8080                 # container port of the primary service (the web UI)
+        path: /
+        scheme: http
       metadata:
         category: change-management
         source: change-request-agent

@@ -12,12 +12,12 @@ spec:
           title: Deployment Settings
           collapsible: true
           items:
-            - name: Web Port (8080)
-              target: services.cra.ports.WEB_PORT   # fills ${WEB_PORT:-8080}
+            - name: Web Port (8101)
+              target: services.cra.ports.WEB_PORT   # fills ${WEB_PORT:-8101}
               type: number
               min: 1
               max: 65535
-              description: Host port for the web UI (blank keeps 8080)
+              description: Host port for the web UI (blank keeps 8101)
             - name: Time Zone
               target: TZ
               type: text
