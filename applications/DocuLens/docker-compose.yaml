@@ -21,4 +21,13 @@ services:
       timeout: 5s
       start_period: 180s          # first start initialises the Informix root dbspace and creates docsdb
       retries: 5
+    networks:
+      - acp-net
     restart: unless-stopped
+
+networks:
+  acp-net:
+    # The Actian Control Plane's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
+    # before deploying; `docker compose up` fails otherwise. Declared under permissions.networks in configuration.yaml.
+    external: true
+    name: acp-net

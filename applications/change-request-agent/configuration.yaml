@@ -3,6 +3,9 @@ kind: ApplicationConfiguration
 spec:
   application:
     name: Change Request Agent
+  permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
+    networks:                    # joins the Actian Control Plane network (external, created by ACP's run.sh)
+      - acp-net
   Parameters:
     Settings:
       title: General Settings

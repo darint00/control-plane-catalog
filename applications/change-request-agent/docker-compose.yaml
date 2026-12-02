@@ -25,7 +25,16 @@ services:
       - /tmp:rw,noexec,nosuid,size=16m
     cap_drop:
       - ALL
+    networks:
+      - acp-net
     restart: unless-stopped
 
 volumes:
   cra-data:
+
+networks:
+  acp-net:
+    # The Actian Control Plane's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
+    # before deploying; `docker compose up` fails otherwise. Declared under permissions.networks in configuration.yaml.
+    external: true
+    name: acp-net
