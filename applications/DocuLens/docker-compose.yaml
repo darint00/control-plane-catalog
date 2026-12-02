@@ -1,0 +1,24 @@
+# DocuLens: Informix 15 (with vector search) + the DocuLens FastAPI web app, in one container.
+# Source: informix-container/apps/DocuLens. Build the image on the target Docker host (or push it to a registry and change image:):
+#   cd informix-container/docker && ./build.sh --app DocuLens --dockerfile Dockerfile.early --image informix-server:doculens
+services:
+  doculens:
+    image: informix-server:doculens
+    hostname: doculens            # the entrypoint writes this host name into Informix sqlhosts
+    environment:
+      # Supplied at deploy time from the OPENAI_API_KEY secret in configuration.yaml; never hard-code it here.
+      # The entrypoint passes it to Informix (IFX_LVECTOR_OPENAI_KEY, embeddings) and the web app (LLM answers).
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      OPENAI_MODEL: "gpt-4o-mini"
+    ports:
+      - "${WEB_PORT:-8100}:8100"  # DocuLens web UI; host port set by the Web Port parameter
+    volumes:
+      # Informix license. Host path must exist on the Docker host; declared under permissions.host_paths.
+      - /home/KEYS/informix.15.0.1.9.license:/etc/informix/license.xml:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 180s          # first start initialises the Informix root dbspace and creates docsdb
+      retries: 5
+    restart: unless-stopped

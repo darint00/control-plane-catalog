@@ -1,0 +1,33 @@
+apiVersion: acp/v1
+kind: ApplicationConfiguration
+spec:
+  application:
+    name: DocuLens
+  secrets:                       # names only; values are entered at deploy time and never stored
+    - name: OPENAI_API_KEY
+      required: true             # embeddings (Informix lvector) and LLM answers both need it
+  model:
+    provider: openai
+    id: gpt-4o-mini              # informational; the app reads OPENAI_MODEL from docker-compose.yaml
+  permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
+    host_paths:                  # the Informix license file is bind-mounted from here
+      - /home/KEYS
+    new_privileges:              # the image's entrypoint uses sudo during first start
+      - doculens
+  Parameters:
+    Settings:
+      title: General Settings
+      collapsible: true
+      items:
+        deployment_settings:
+          title: Deployment Settings
+          collapsible: true
+          items:
+            - name: Web Port (8100)
+              target: services.doculens.ports.WEB_PORT   # fills ${WEB_PORT:-8100}
+              type: number
+              min: 1
+              max: 65535
+              description: Host port for the DocuLens web UI (blank keeps 8100)
+  settings:
+    database: docsdb             # informational; the app's defaults (IFX_DOCULENS_DATABASE / IFX_ODBC_DSN=InformixMcp)
