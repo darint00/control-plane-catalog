@@ -1,0 +1,31 @@
+# Change Request Agent: configuration change management with drift detection and an AI Change Analyst (one Go binary).
+# Source: change-request-agent. Build the image on the target Docker host (or push it to a registry and change image:):
+#   cd change-request-agent && ./build.sh        # -> change-request-agent:latest
+services:
+  cra:
+    image: change-request-agent:latest
+    environment:
+      TZ: "UTC"                   # daily collection runs in this time zone (Time Zone parameter)
+      LITELLM_BASE_URL: ""        # Change Analyst: OpenAI-compatible LiteLLM proxy; blank disables the analyst
+      CRA_AGENT_MODEL: ""         # Change Analyst: model_name from the LiteLLM config (must support tool calling)
+      CRA_LOG_LEVEL: "info"
+      CRA_COOKIE_SECURE: "false"  # set "true" when served over HTTPS
+      # Secrets from configuration.yaml, supplied at deploy time. Blank keeps the app's default:
+      # no analyst key / admin password "admin" (change forced at first sign-in) / key generated in /data/secret.key.
+      LITELLM_API_KEY: "${LITELLM_API_KEY:-}"
+      CRA_ADMIN_PASSWORD: "${CRA_ADMIN_PASSWORD:-}"
+      CRA_SECRET_KEY: "${CRA_SECRET_KEY:-}"
+    ports:
+      - "${WEB_PORT:-8080}:8080"  # web UI and API; host port set by the Web Port parameter
+    volumes:
+      - cra-data:/data            # SQLite database, snapshots and (if generated) the credential encryption key
+    # Same hardening as run.sh (ACP adds no-new-privileges itself). The image's HEALTHCHECK runs `cra healthcheck`.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  cra-data:

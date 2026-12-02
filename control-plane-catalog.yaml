@@ -73,7 +73,24 @@ spec:
         category: demo
         source: informix-container/apps/DocuLens
 
-    - id: nginx-helm 
+    - id: change-request-agent
+      name: Change Request Agent
+      description: Configuration change management with drift detection for Informix hosts over SSH, plus an AI Change Analyst (Google ADK via a LiteLLM proxy).
+      version: "1.0.0"
+      type: ai-application
+      configuration_file: applications/change-request-agent/configuration.yaml
+      editable_files:
+        - applications/change-request-agent/configuration.yaml
+        - applications/change-request-agent/docker-compose.yaml
+      deployment:
+        method: docker-compose
+        manifest: applications/change-request-agent/docker-compose.yaml
+        primary_service: cra
+      metadata:
+        category: change-management
+        source: change-request-agent
+
+    - id: nginx-helm
       name: nginx-helm 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.
       version: "1.0.0"

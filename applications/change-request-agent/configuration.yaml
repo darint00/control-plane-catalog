@@ -1,0 +1,64 @@
+apiVersion: acp/v1
+kind: ApplicationConfiguration
+spec:
+  application:
+    name: Change Request Agent
+  Parameters:
+    Settings:
+      title: General Settings
+      collapsible: true
+      items:
+        deployment_settings:
+          title: Deployment Settings
+          collapsible: true
+          items:
+            - name: Web Port (8080)
+              target: services.cra.ports.WEB_PORT   # fills ${WEB_PORT:-8080}
+              type: number
+              min: 1
+              max: 65535
+              description: Host port for the web UI (blank keeps 8080)
+            - name: Time Zone
+              target: TZ
+              type: text
+              description: IANA time zone for the daily collection schedule, e.g. America/Chicago (blank keeps UTC)
+            - name: Log Level
+              target: CRA_LOG_LEVEL
+              type: select
+              items:
+                - {name: info, title: Info}
+                - {name: debug, title: Debug}
+                - {name: warn, title: Warning}
+                - {name: error, title: Error}
+              description: Server log level
+        analyst_settings:
+          title: Change Analyst (AI)
+          collapsible: true
+          description: The analyst is enabled when both the LiteLLM URL and the model are set.
+          items:
+            - name: LiteLLM Base URL
+              target: LITELLM_BASE_URL
+              type: text
+              description: e.g. http://litellm:4000 or https://litellm.example.internal (blank disables the analyst)
+            - name: Agent Model
+              target: CRA_AGENT_MODEL
+              type: text
+              description: A model_name defined in your LiteLLM config; it must support tool (function) calling
+            - name: LITELLM_API_KEY
+              type: secret
+              required: false
+              description: LiteLLM virtual key, sent as "Authorization Bearer" (blank sends none)
+        credential_settings:
+          title: Credentials
+          collapsible: true
+          items:
+            - name: CRA_ADMIN_PASSWORD
+              type: secret
+              required: false
+              description: Password for the first admin on a NEW database only (blank = admin, change forced at first sign-in)
+            - name: CRA_SECRET_KEY
+              type: secret
+              required: false
+              description: Base64 of 32 bytes (openssl rand -base64 32) to encrypt stored SSH credentials. Blank generates one in the data volume. Keep it safe; it cannot be rotated yet
+  settings:
+    data_volume: cra-data        # informational
