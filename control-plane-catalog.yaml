@@ -12,7 +12,7 @@ spec:
       name: web app test 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.
       version: "1.0.0"
-      type: docker-application
+      type: application
       configuration_file: applications/web-app-test/configuration.yaml
       editable_files:
         - applications/web-app-test/configuration.yaml
@@ -28,7 +28,7 @@ spec:
       name: S3 Storage
       description: S3 compatible storage service using RustFS
       version: "1.0.1"
-      type: docker-application
+      type: application
       configuration_file: applications/s3-storage/configuration.yaml
       editable_files:
         - applications/s3-storage/configuration.yaml
@@ -44,7 +44,7 @@ spec:
       name: Analytics Engine Single Node
       description: Actian Analytics Engine single-node deployment with Spark provider and UDF engine companion services.
       version: "8.0.0"
-      type: docker-application
+      type: application
       configuration_file: applications/AnalyticsEngine-SingleNode/configuration.yaml
       editable_files:
         - applications/AnalyticsEngine-SingleNode/configuration.yaml
@@ -77,7 +77,7 @@ spec:
       name: nginx-helm 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.
       version: "1.0.0"
-      type: helm-application
+      type: application
       configuration_file: applications/nginx-helm/configuration.yaml
       editable_files:
         - applications/nginx-helm/configuration.yaml
