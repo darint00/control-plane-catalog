@@ -60,7 +60,7 @@ spec:
       name: DocuLens
       description: AI document search - upload PDF/DOCX/TXT/MD files, chunk and embed them into Informix vector search, and ask questions answered by an LLM.
       version: "1.0.0"
-      type: ai-agent
+      type: demo 
       configuration_file: applications/DocuLens/configuration.yaml
       editable_files:
         - applications/DocuLens/configuration.yaml
