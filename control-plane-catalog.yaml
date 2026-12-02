@@ -70,7 +70,7 @@ spec:
         manifest: applications/DocuLens/docker-compose.yaml
         primary_service: doculens
       metadata:
-        category: documents
+        category: demo
         source: informix-container/apps/DocuLens
 
     - id: nginx-helm 
