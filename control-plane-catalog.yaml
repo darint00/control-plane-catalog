@@ -69,6 +69,10 @@ spec:
         method: docker-compose
         manifest: applications/DocuLens/docker-compose.yaml
         primary_service: doculens
+      application_url:             # link shown for deployed instances; ACP fills in the host and the published host port
+        port: 8100                 # container port of the primary service (the web UI)
+        path: /
+        scheme: http
       metadata:
         category: demo
         source: informix-container/apps/DocuLens
