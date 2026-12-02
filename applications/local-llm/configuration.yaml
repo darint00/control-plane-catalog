@@ -1,0 +1,40 @@
+apiVersion: acp/v1
+kind: ApplicationConfiguration
+spec:
+  application:
+    name: Local-LLM
+  secrets:                       # names only; supplied at deploy time, never stored
+    - name: LITELLM_MASTER_KEY
+      required: true
+      description: Shared key between Claude Code and LiteLLM, e.g. sk-<random> (openssl rand -hex 24)
+  files:                         # copied into the local-llm-files volume (mounted on litellm at /app/acp, on ollama at /scripts)
+    - source: files/litellm-config.yaml
+      target: /app/acp/litellm/config.yaml
+    - source: files/models.conf
+      target: /app/acp/ollama/models.conf
+    - source: files/ollama-entrypoint.sh
+      target: /app/acp/ollama/entrypoint.sh
+      mode: "755"
+  Parameters:
+    Settings:
+      title: General Settings
+      collapsible: true
+      items:
+        deployment_settings:
+          title: Deployment Settings
+          collapsible: true
+          items:
+            - name: LiteLLM Port (4000)
+              target: services.litellm.ports.LITELLM_PORT   # fills ${LITELLM_PORT:-4000}
+              type: number
+              min: 1
+              max: 65535
+              description: Host port for the LiteLLM API (blank keeps 4000)
+            - name: Context Length
+              target: services.ollama.environment.OLLAMA_CONTEXT_LENGTH
+              type: number
+              min: 2048
+              max: 262144
+              description: Tokens Ollama allocates per model load; Claude Code needs about 32768 or more (blank keeps 32768)
+  settings:
+    models: To change the model, edit files/models.conf and files/litellm-config.yaml together, and the ANTHROPIC_* model names in docker-compose.yaml

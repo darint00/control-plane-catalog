@@ -1,0 +1,28 @@
+# LiteLLM proxy config for Local-LLM.
+# model_name = the alias Claude Code requests (set CLAUDE_MODEL in .env).
+# Uncomment an entry here when you enable the same model in models.conf.
+
+model_list:
+  - model_name: qwen3.5-4b
+    litellm_params:
+      model: ollama_chat/qwen3.5:4b
+      api_base: os.environ/OLLAMA_API_BASE
+
+  # - model_name: qwen3.5-9b
+  #   litellm_params:
+  #     model: ollama_chat/qwen3.5:9b
+  #     api_base: os.environ/OLLAMA_API_BASE
+
+  # - model_name: qwen3.5-27b
+  #   litellm_params:
+  #     model: ollama_chat/qwen3.5:27b
+  #     api_base: os.environ/OLLAMA_API_BASE
+
+litellm_settings:
+  # Drop Anthropic-specific params the local model doesn't support
+  # instead of failing the request.
+  drop_params: true
+  request_timeout: 600
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

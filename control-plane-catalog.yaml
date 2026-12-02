@@ -94,6 +94,29 @@ spec:
         category: change-management
         source: change-request-agent
 
+    - id: local-llm
+      name: Local-LLM
+      description: Claude Code running against local models - Ollama serves the models, LiteLLM exposes them as an Anthropic-compatible API. No Anthropic API key needed.
+      version: "1.0.0"
+      type: ai-application
+      configuration_file: applications/local-llm/configuration.yaml
+      editable_files:
+        - applications/local-llm/configuration.yaml
+        - applications/local-llm/docker-compose.yaml
+        - applications/local-llm/files/litellm-config.yaml
+        - applications/local-llm/files/models.conf
+      deployment:
+        method: docker-compose
+        manifest: applications/local-llm/docker-compose.yaml
+        primary_service: litellm
+      application_url:             # LiteLLM API (its root page is the interactive API docs)
+        port: 4000
+        path: /
+        scheme: http
+      metadata:
+        category: ai
+        source: local-llm
+
     - id: nginx-helm
       name: nginx-helm 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.

@@ -1,0 +1,93 @@
+# Local-LLM: Claude Code -> LiteLLM (Anthropic-compatible proxy) -> Ollama (local models). Source: local-llm.
+# Differences from local-llm/docker-compose.yml, required by ACP's manifest policy:
+#   - no host bind mounts: ACP copies files/ (LiteLLM config, Ollama entrypoint, model list) into the named volume
+#     local-llm-files via LiteLLM (the primary service); Ollama mounts the same volume read-only at /scripts.
+#   - no build: the Claude Code image must exist on the Docker host first:  cd local-llm && ./build.sh
+#   - no container_name (ACP names containers per instance).
+# Use Claude Code with:  docker exec -it <instance>-claude-code-1 claude
+services:
+  # Ollama - serves local models; pulls anything in models.conf that isn't already in the volume, on startup.
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/scripts/ollama/entrypoint.sh"]
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "32768"   # Claude Code needs ~32k+; Context Length parameter
+      OLLAMA_KEEP_ALIVE: "30m"
+      OLLAMA_MODELS_FILE: /scripts/ollama/models.conf
+    volumes:
+      - ollama-models:/root/.ollama
+      - local-llm-files:/scripts:ro
+    healthcheck:
+      # The entrypoint creates this marker only after all model pulls finish.
+      test: ["CMD-SHELL", "test -f /tmp/models-ready && ollama list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60m                # first start downloads models
+    # Optional NVIDIA GPU support (needs the NVIDIA Container Toolkit on the Docker host). Not enabled: check that ACP's
+    # manifest policy accepts it before uncommenting.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # LiteLLM - Anthropic-compatible /v1/messages endpoint routed to Ollama. Primary service (receives secrets and files).
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    command: ["--config", "/app/acp/litellm/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: "${LITELLM_MASTER_KEY}"   # deploy-time secret; also read by claude-code below
+      OLLAMA_API_BASE: http://ollama:11434
+    volumes:
+      - local-llm-files:/app/acp       # ACP copies files/ here (see configuration.yaml `files`)
+      - litellm-data:/app/data
+    ports:
+      - "${LITELLM_PORT:-4000}:4000"   # LiteLLM Port parameter. Protected by LITELLM_MASTER_KEY.
+    depends_on:
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:4000/health/liveliness')\""]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  # Claude Code - long-running shell container; exec in to use `claude`.
+  claude-code:
+    image: local-llm/claude-code:latest
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_BASE_URL: http://litellm:4000
+      ANTHROPIC_AUTH_TOKEN: "${LITELLM_MASTER_KEY}" # same deploy-time secret as litellm
+      # Every model tier Claude Code uses -> a model_name in files/litellm-config.yaml
+      ANTHROPIC_MODEL: qwen3.5-4b
+      ANTHROPIC_DEFAULT_OPUS_MODEL: qwen3.5-4b
+      ANTHROPIC_DEFAULT_SONNET_MODEL: qwen3.5-4b
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: qwen3.5-4b
+      CLAUDE_CODE_SUBAGENT_MODEL: qwen3.5-4b
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      DISABLE_AUTOUPDATER: "1"
+      API_TIMEOUT_MS: "600000"
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+    volumes:
+      - claude-config:/home/node/.claude
+      - claude-workspace:/workspace
+    working_dir: /workspace
+    depends_on:
+      litellm:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+volumes:
+  ollama-models:
+  litellm-data:
+  local-llm-files:
+  claude-config:
+  claude-workspace:
