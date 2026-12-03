@@ -10,6 +10,9 @@ services:
       CRA_AGENT_MODEL: ""         # Change Analyst: model_name from the LiteLLM config (must support tool calling)
       CRA_LOG_LEVEL: "info"
       CRA_COOKIE_SECURE: "false"  # set "true" when served over HTTPS
+      # Heartbeat: the agent runs only with a heartbeat to the Control Plane that deployed it (spec.heartbeat in
+      # configuration.yaml). ACP injects ACP_HEARTBEAT_URL, ACP_HEARTBEAT_TOKEN (secret), ACP_INSTANCE,
+      # ACP_HEARTBEAT_INTERVAL and ACP_HEARTBEAT_MAX_MISSED at deploy time; do not set them here.
       # Secrets from configuration.yaml, supplied at deploy time. Blank keeps the app's default:
       # no analyst key / admin password "admin" (change forced at first sign-in) / key generated in /data/secret.key.
       LITELLM_API_KEY: "${LITELLM_API_KEY:-}"
@@ -27,7 +30,9 @@ services:
       - ALL
     networks:
       - acp-net
-    restart: unless-stopped
+    # on-failure, not unless-stopped: when the heartbeat is lost the agent exits 0 and must stay stopped; a crash
+    # (non-zero exit) is still restarted. (ACP also enforces this for heartbeat services.)
+    restart: on-failure
 
 volumes:
   cra-data:

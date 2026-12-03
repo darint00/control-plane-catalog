@@ -3,6 +3,11 @@ kind: ApplicationConfiguration
 spec:
   application:
     name: Change Request Agent
+  # The agent must check in with the Control Plane that deployed it, or it stops itself (and it does not start at all
+  # without the heartbeat settings ACP injects). The two parameters below override these defaults per deployment.
+  heartbeat:
+    interval_seconds: 10         # seconds between heartbeats
+    max_missed: 5                # consecutive missed heartbeats before the container stops
   permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
     networks:                    # joins the Actian Control Plane network (external, created by ACP's run.sh)
       - acp-net
@@ -34,6 +39,23 @@ spec:
                 - {name: warn, title: Warning}
                 - {name: error, title: Error}
               description: Server log level
+        heartbeat_settings:
+          title: Control Plane Heartbeat
+          collapsible: true
+          description: The agent checks in with this Control Plane at a fixed interval and stops its container after too many missed heartbeats in a row, or at once if this Control Plane no longer knows it. The URL agents use is set in ACP Settings -> Agent Heartbeat.
+          items:
+            - name: Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: Seconds between heartbeats (blank keeps 10)
+            - name: Missed Heartbeats
+              target: ACP_HEARTBEAT_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Consecutive missed heartbeats before the agent stops its container (blank keeps 5)
         analyst_settings:
           title: Change Analyst (AI)
           collapsible: true
