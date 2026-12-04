@@ -4,8 +4,13 @@ spec:
   application:
     name: Change Request Agent
   # The agent must check in with the Control Plane that deployed it, or it stops itself (and it does not start at all
-  # without the heartbeat settings ACP injects). The two parameters below override these defaults per deployment.
+  # without the heartbeat settings ACP injects). The Control Plane Heartbeat parameters below override these per deployment.
   heartbeat:
+    # Startup / restart: every time the container starts (deploy, Start/restart, e.g. after the Control Plane was down and
+    # the agent stopped itself), until the first successful heartbeat.
+    startup_interval_seconds: 5  # seconds between attempts
+    startup_max_missed: 12       # failed attempts before the agent gives up and stops (12 x 5s = 1 minute)
+    # Normal: from the first successful heartbeat on.
     interval_seconds: 10         # seconds between heartbeats
     max_missed: 5                # consecutive missed heartbeats before the container stops
   permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
@@ -42,20 +47,32 @@ spec:
         heartbeat_settings:
           title: Control Plane Heartbeat
           collapsible: true
-          description: The agent checks in with this Control Plane at a fixed interval and stops its container after too many missed heartbeats in a row, or at once if this Control Plane no longer knows it. The URL agents use is set in ACP Settings -> Agent Heartbeat.
+          description: The agent checks in with this Control Plane at a fixed interval and stops its container after too many missed heartbeats in a row, or at once if this Control Plane no longer knows it. On every start or restart it uses the startup settings until it first reaches the Control Plane. The URL agents use is set in ACP Settings -> Agent Heartbeat.
           items:
+            - name: Startup Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_STARTUP_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: On every start or restart, seconds between attempts to reach the Control Plane until the first success (blank keeps 5)
+            - name: Startup Attempts
+              target: ACP_HEARTBEAT_STARTUP_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Failed attempts on start or restart before the agent gives up and stops its container (blank keeps 12)
             - name: Heartbeat Interval (seconds)
               target: ACP_HEARTBEAT_INTERVAL
               type: number
               min: 1
               max: 3600
-              description: Seconds between heartbeats (blank keeps 10)
+              description: Once connected, seconds between heartbeats (blank keeps 10)
             - name: Missed Heartbeats
               target: ACP_HEARTBEAT_MAX_MISSED
               type: number
               min: 1
               max: 1000
-              description: Consecutive missed heartbeats before the agent stops its container (blank keeps 5)
+              description: Once connected, consecutive missed heartbeats before the agent stops its container (blank keeps 5)
         analyst_settings:
           title: Change Analyst (AI)
           collapsible: true
