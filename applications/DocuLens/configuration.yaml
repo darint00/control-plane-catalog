@@ -14,7 +14,7 @@ spec:
       - /home/KEYS
     new_privileges:              # the image's entrypoint uses sudo during first start
       - doculens
-    networks:                    # joins the Actian Control Plane network (external, created by ACP's run.sh)
+    networks:                    # joins the Actian Customer Portal network (external, created by ACP's run.sh)
       - acp-net
   Parameters:
     Settings:

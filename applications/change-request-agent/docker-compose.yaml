@@ -10,7 +10,7 @@ services:
       CRA_AGENT_MODEL: ""         # Change Analyst: model_name from the LiteLLM config (must support tool calling)
       CRA_LOG_LEVEL: "info"
       CRA_COOKIE_SECURE: "false"  # set "true" when served over HTTPS
-      # Heartbeat: the agent runs only with a heartbeat to the Control Plane that deployed it (spec.heartbeat in
+      # Heartbeat: the agent runs only with a heartbeat to the Customer Portal that deployed it (spec.heartbeat in
       # configuration.yaml). ACP injects ACP_HEARTBEAT_URL, ACP_HEARTBEAT_TOKEN (secret), ACP_INSTANCE,
       # ACP_HEARTBEAT_INTERVAL and ACP_HEARTBEAT_MAX_MISSED at deploy time; do not set them here.
       # Secrets from configuration.yaml, supplied at deploy time. Blank keeps the app's default:
@@ -39,7 +39,7 @@ volumes:
 
 networks:
   acp-net:
-    # The Actian Control Plane's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
+    # The Actian Customer Portal's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
     # before deploying; `docker compose up` fails otherwise. Declared under permissions.networks in configuration.yaml.
     external: true
     name: acp-net

@@ -1,2 +1,2 @@
 # control-plane-catalog
-Control Plane catlog
+Customer Portal catalog

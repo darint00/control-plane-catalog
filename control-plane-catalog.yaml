@@ -1,4 +1,4 @@
-# Control Plane application catalog (schema: apiVersion acp/v1, kind ApplicationCatalog).
+# Customer Portal application catalog (schema: apiVersion acp/v1, kind ApplicationCatalog).
 apiVersion: acp/v1
 kind: ApplicationCatalog
 metadata:
