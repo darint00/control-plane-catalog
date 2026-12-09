@@ -12,7 +12,7 @@ spec:
       name: web app test 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.
       version: "1.0.0"
-      type: application
+      type: prototype
       configuration_file: applications/web-app-test/configuration.yaml
       editable_files:
         - applications/web-app-test/configuration.yaml
@@ -119,11 +119,32 @@ spec:
         category: monitoring
         source: health-check
 
+    - id: schema-analyzer
+      name: Schema Analyzer
+      description: Schema analysis for Informix over SSH (Ingres and Analytics Engine servers can be registered; reading them comes later) - ER diagrams, declared and inferred relationships, missing primary and foreign keys, unindexed foreign keys, duplicate indexes, disabled constraints and other design flaws, with suggested SQL. Optional AI table and column descriptions and design review need an OpenAI API key.
+      version: "0.1.0"
+      type: ai-application
+      configuration_file: applications/schema-analyzer/configuration.yaml
+      editable_files:
+        - applications/schema-analyzer/configuration.yaml
+        - applications/schema-analyzer/docker-compose.yaml
+      deployment:
+        method: docker-compose
+        manifest: applications/schema-analyzer/docker-compose.yaml
+        primary_service: sa
+      application_url:             # link shown for deployed instances; ACP fills in the host and the published host port (default 8103)
+        port: 8080                 # container port of the primary service (the web UI)
+        path: /
+        scheme: http
+      metadata:
+        category: database
+        source: schema-analyzer
+
     - id: local-llm
       name: Local-LLM
       description: Claude Code running against local models - Ollama serves the models, LiteLLM exposes them as an Anthropic-compatible API. No Anthropic API key needed.
       version: "1.0.0"
-      type: ai-application
+      type: prototype
       configuration_file: applications/local-llm/configuration.yaml
       editable_files:
         - applications/local-llm/configuration.yaml
@@ -146,7 +167,7 @@ spec:
       name: nginx-helm 
       description: Static web server (nginx) that can be deployed end-to-end from public images; use it to try ACP.
       version: "1.0.0"
-      type: application
+      type: prototype
       configuration_file: applications/nginx-helm/configuration.yaml
       editable_files:
         - applications/nginx-helm/configuration.yaml

@@ -1,0 +1,53 @@
+# Schema Analyzer: ER diagrams, table and column descriptions, relationships and design checks (missing primary and
+# foreign keys, index and constraint problems) for database schemas read over SSH (Informix today), with optional AI
+# descriptions and design reviews through the OpenAI API. One Go binary with the web UI embedded. Source: schema-analyzer.
+# For now the image is built locally on the target Docker host (later it will come from a registry such as Docker Hub;
+# then change image: to the registry name):
+#   cd schema-analyzer && ./build.sh     # -> schema-analyzer:latest and schema-analyzer:<VERSION>
+services:
+  sa:
+    image: schema-analyzer:latest
+    pull_policy: never            # local image only; remove when the image is published to a registry
+    environment:
+      TZ: "UTC"                   # time zone shown in the UI (Time Zone parameter)
+      SA_LOG_LEVEL: "info"
+      SA_COOKIE_SECURE: "false"   # set "true" when served over HTTPS
+      # AI: supplied at deploy time from the OPENAI_API_KEY secret in configuration.yaml; never hard-code it here.
+      # Only schema metadata (names, types, keys, row counts) is sent to the endpoint, never row data. A key that is
+      # invalid, revoked, out of quota or cannot reach the endpoint is logged (ERROR/WARN, key redacted) and shown in the UI.
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_BASE_URL: ""         # blank = https://api.openai.com/v1 (AI Settings parameter)
+      SA_OPENAI_MODEL: ""         # blank = gpt-4o-mini
+      SA_AI_TIMEOUT_SECONDS: ""   # blank = 180
+      # Heartbeat: Schema Analyzer runs only with a heartbeat to the Control Plane that deployed it (spec.heartbeat in
+      # configuration.yaml). ACP injects ACP_HEARTBEAT_URL, ACP_HEARTBEAT_TOKEN (secret), ACP_INSTANCE,
+      # ACP_HEARTBEAT_INTERVAL and ACP_HEARTBEAT_MAX_MISSED at deploy time; do not set them here.
+      # Secrets from configuration.yaml, supplied at deploy time. Blank keeps the app's default:
+      # admin password "admin" (change forced at first sign-in) / key generated in /data/secret.key.
+      SA_ADMIN_PASSWORD: "${SA_ADMIN_PASSWORD:-}"
+      SA_SECRET_KEY: "${SA_SECRET_KEY:-}"
+    ports:
+      - "${WEB_PORT:-8103}:8080"  # web UI and API (container port 8080); host port set by the Web Port parameter
+    volumes:
+      - sa-data:/data             # SQLite database (schema snapshots, descriptions, AI reviews) and, if generated, the credential key
+    # Same hardening as run.sh (ACP adds no-new-privileges itself). The image's HEALTHCHECK runs `sa healthcheck`.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    networks:
+      - acp-net
+    # on-failure, not unless-stopped: when the heartbeat is lost the app exits 0 and must stay stopped; a crash
+    # (non-zero exit) is still restarted. (ACP also enforces this for heartbeat services.)
+    restart: on-failure
+
+volumes:
+  sa-data:
+
+networks:
+  acp-net:
+    # The Actian Control Plane's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
+    # before deploying; `docker compose up` fails otherwise. Declared under permissions.networks in configuration.yaml.
+    external: true
+    name: acp-net

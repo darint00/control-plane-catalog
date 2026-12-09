@@ -1,0 +1,115 @@
+apiVersion: acp/v1
+kind: ApplicationConfiguration
+spec:
+  application:
+    name: Schema Analyzer
+  secrets:                       # names only; values are entered at deploy time and never stored
+    - name: OPENAI_API_KEY
+      required: true             # AI table/column descriptions and the AI design review
+      description: OpenAI API key (sk-...). Only schema metadata is sent, never row data. An invalid, revoked or out-of-quota key is reported in the app log and the UI; the ER diagram and rule checks still work
+  model:
+    provider: openai
+    id: gpt-4o-mini              # informational; the app reads SA_OPENAI_MODEL (AI Settings below)
+  # Schema Analyzer must check in with the Control Plane that deployed it, or it stops itself (and it does not start at all
+  # without the heartbeat settings ACP injects). The Control Plane Heartbeat parameters below override these per deployment.
+  heartbeat:
+    # Startup / restart: every time the container starts (deploy, Start/restart, e.g. after the Control Plane was down and
+    # the app stopped itself), until the first successful heartbeat.
+    startup_interval_seconds: 5  # seconds between attempts
+    startup_max_missed: 12       # failed attempts before the app gives up and stops (12 x 5s = 1 minute)
+    # Normal: from the first successful heartbeat on.
+    interval_seconds: 10         # seconds between heartbeats
+    max_missed: 5                # consecutive missed heartbeats before the container stops
+  permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
+    networks:                    # joins the Actian Control Plane network (external, created by ACP's run.sh)
+      - acp-net
+  Parameters:
+    Settings:
+      title: General Settings
+      collapsible: true
+      items:
+        deployment_settings:
+          title: Deployment Settings
+          collapsible: true
+          items:
+            - name: Web Port (8103)
+              target: services.sa.ports.WEB_PORT    # fills ${WEB_PORT:-8103}
+              type: number
+              min: 1
+              max: 65535
+              description: Host port for the web UI (blank keeps 8103)
+            - name: Time Zone
+              target: TZ
+              type: text
+              description: IANA time zone shown in the UI, e.g. America/Chicago (blank keeps UTC)
+            - name: Log Level
+              target: SA_LOG_LEVEL
+              type: select
+              items:
+                - {name: info, title: Info}
+                - {name: debug, title: Debug}
+                - {name: warn, title: Warning}
+                - {name: error, title: Error}
+              description: Server log level
+        heartbeat_settings:
+          title: Control Plane Heartbeat
+          collapsible: true
+          description: Schema Analyzer checks in with this Control Plane at a fixed interval and stops its container after too many missed heartbeats in a row, or at once if this Control Plane no longer knows it. On every start or restart it uses the startup settings until it first reaches the Control Plane. The URL apps use is set in ACP Settings -> Agent Heartbeat.
+          items:
+            - name: Startup Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_STARTUP_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: On every start or restart, seconds between attempts to reach the Control Plane until the first success (blank keeps 5)
+            - name: Startup Attempts
+              target: ACP_HEARTBEAT_STARTUP_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Failed attempts on start or restart before the app gives up and stops its container (blank keeps 12)
+            - name: Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: Once connected, seconds between heartbeats (blank keeps 10)
+            - name: Missed Heartbeats
+              target: ACP_HEARTBEAT_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Once connected, consecutive missed heartbeats before the app stops its container (blank keeps 5)
+        ai_settings:
+          title: AI Settings
+          collapsible: true
+          description: The OpenAI API key is entered with the deployment secrets. Administrators can also turn AI off in the app (Settings -> General).
+          items:
+            - name: OpenAI Base URL
+              target: OPENAI_BASE_URL
+              type: text
+              description: OpenAI-compatible API endpoint, e.g. an Azure OpenAI or LiteLLM proxy URL ending in /v1 (blank keeps https://api.openai.com/v1)
+            - name: OpenAI Model
+              target: SA_OPENAI_MODEL
+              type: text
+              description: Chat model used for descriptions and design reviews; it must support JSON output (blank keeps gpt-4o-mini)
+            - name: AI Request Timeout (seconds)
+              target: SA_AI_TIMEOUT_SECONDS
+              type: number
+              min: 10
+              max: 1800
+              description: Longest wait for one AI request (blank keeps 180)
+        credential_settings:
+          title: Credentials
+          collapsible: true
+          items:
+            - name: SA_ADMIN_PASSWORD
+              type: secret
+              required: false
+              description: Password for the first admin on a NEW database only (blank = admin, change forced at first sign-in)
+            - name: SA_SECRET_KEY
+              type: secret
+              required: false
+              description: Base64 of 32 bytes (openssl rand -base64 32) to encrypt stored SSH credentials. Blank generates one in the data volume. Keep it safe; it cannot be rotated yet
+  settings:
+    data_volume: sa-data         # informational
