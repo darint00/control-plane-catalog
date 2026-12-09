@@ -98,6 +98,27 @@ spec:
         category: change-management
         source: change-request-agent
 
+    - id: health-check
+      name: Health Check
+      description: Database health checks for Informix over SSH, collected in the background - table page and ROWID limits, extents, disk space and growth forecasts, I/O hot spots, sequential scans and statistics age - with suggestions and trend charts.
+      version: "0.1.0"
+      type: application
+      configuration_file: applications/health-check/configuration.yaml
+      editable_files:
+        - applications/health-check/configuration.yaml
+        - applications/health-check/docker-compose.yaml
+      deployment:
+        method: docker-compose
+        manifest: applications/health-check/docker-compose.yaml
+        primary_service: hc
+      application_url:             # link shown for deployed instances; ACP fills in the host and the published host port (default 8102)
+        port: 8080                 # container port of the primary service (the web UI)
+        path: /
+        scheme: http
+      metadata:
+        category: monitoring
+        source: health-check
+
     - id: local-llm
       name: Local-LLM
       description: Claude Code running against local models - Ollama serves the models, LiteLLM exposes them as an Anthropic-compatible API. No Anthropic API key needed.

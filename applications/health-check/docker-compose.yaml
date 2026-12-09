@@ -1,0 +1,45 @@
+# Health Check: database health reports, trends and suggestions (Informix today), collected in the background over SSH.
+# One Go binary with the web UI embedded. Source: health-check.
+# For now the image is built locally on the target Docker host (later it will come from a registry such as Docker Hub;
+# then change image: to the registry name):
+#   cd health-check && ./build.sh        # -> health-check:latest and health-check:<VERSION>
+services:
+  hc:
+    image: health-check:latest
+    pull_policy: never            # local image only; remove when the image is published to a registry
+    environment:
+      TZ: "UTC"                   # time zone shown in the UI and used to align the schedule (Time Zone parameter)
+      HC_LOG_LEVEL: "info"
+      HC_COOKIE_SECURE: "false"   # set "true" when served over HTTPS
+      # Heartbeat: Health Check runs only with a heartbeat to the Control Plane that deployed it (spec.heartbeat in
+      # configuration.yaml). ACP injects ACP_HEARTBEAT_URL, ACP_HEARTBEAT_TOKEN (secret), ACP_INSTANCE,
+      # ACP_HEARTBEAT_INTERVAL and ACP_HEARTBEAT_MAX_MISSED at deploy time; do not set them here.
+      # Secrets from configuration.yaml, supplied at deploy time. Blank keeps the app's default:
+      # admin password "admin" (change forced at first sign-in) / key generated in /data/secret.key.
+      HC_ADMIN_PASSWORD: "${HC_ADMIN_PASSWORD:-}"
+      HC_SECRET_KEY: "${HC_SECRET_KEY:-}"
+    ports:
+      - "${WEB_PORT:-8102}:8080"  # web UI and API (container port 8080); host port set by the Web Port parameter
+    volumes:
+      - hc-data:/data             # SQLite database (samples and health history) and, if generated, the credential key
+    # Same hardening as run.sh (ACP adds no-new-privileges itself). The image's HEALTHCHECK runs `hc healthcheck`.
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    networks:
+      - acp-net
+    # on-failure, not unless-stopped: when the heartbeat is lost the app exits 0 and must stay stopped; a crash
+    # (non-zero exit) is still restarted. (ACP also enforces this for heartbeat services.)
+    restart: on-failure
+
+volumes:
+  hc-data:
+
+networks:
+  acp-net:
+    # The Actian Control Plane's own network (created by actian-control-plane/run.sh). It must exist on the Docker host
+    # before deploying; `docker compose up` fails otherwise. Declared under permissions.networks in configuration.yaml.
+    external: true
+    name: acp-net

@@ -1,0 +1,89 @@
+apiVersion: acp/v1
+kind: ApplicationConfiguration
+spec:
+  application:
+    name: Health Check
+  # Health Check must check in with the Control Plane that deployed it, or it stops itself (and it does not start at all
+  # without the heartbeat settings ACP injects). The Control Plane Heartbeat parameters below override these per deployment.
+  heartbeat:
+    # Startup / restart: every time the container starts (deploy, Start/restart, e.g. after the Control Plane was down and
+    # the app stopped itself), until the first successful heartbeat.
+    startup_interval_seconds: 5  # seconds between attempts
+    startup_max_missed: 12       # failed attempts before the app gives up and stops (12 x 5s = 1 minute)
+    # Normal: from the first successful heartbeat on.
+    interval_seconds: 10         # seconds between heartbeats
+    max_missed: 5                # consecutive missed heartbeats before the container stops
+  permissions:                   # exceptions to ACP's default manifest policy; honoured only from this catalog file
+    networks:                    # joins the Actian Control Plane network (external, created by ACP's run.sh)
+      - acp-net
+  Parameters:
+    Settings:
+      title: General Settings
+      collapsible: true
+      items:
+        deployment_settings:
+          title: Deployment Settings
+          collapsible: true
+          items:
+            - name: Web Port (8102)
+              target: services.hc.ports.WEB_PORT    # fills ${WEB_PORT:-8102}
+              type: number
+              min: 1
+              max: 65535
+              description: Host port for the web UI (blank keeps 8102)
+            - name: Time Zone
+              target: TZ
+              type: text
+              description: IANA time zone shown in the UI and used to align the collection schedule, e.g. America/Chicago (blank keeps UTC)
+            - name: Log Level
+              target: HC_LOG_LEVEL
+              type: select
+              items:
+                - {name: info, title: Info}
+                - {name: debug, title: Debug}
+                - {name: warn, title: Warning}
+                - {name: error, title: Error}
+              description: Server log level
+        heartbeat_settings:
+          title: Control Plane Heartbeat
+          collapsible: true
+          description: Health Check checks in with this Control Plane at a fixed interval and stops its container after too many missed heartbeats in a row, or at once if this Control Plane no longer knows it. On every start or restart it uses the startup settings until it first reaches the Control Plane. The URL apps use is set in ACP Settings -> Agent Heartbeat.
+          items:
+            - name: Startup Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_STARTUP_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: On every start or restart, seconds between attempts to reach the Control Plane until the first success (blank keeps 5)
+            - name: Startup Attempts
+              target: ACP_HEARTBEAT_STARTUP_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Failed attempts on start or restart before the app gives up and stops its container (blank keeps 12)
+            - name: Heartbeat Interval (seconds)
+              target: ACP_HEARTBEAT_INTERVAL
+              type: number
+              min: 1
+              max: 3600
+              description: Once connected, seconds between heartbeats (blank keeps 10)
+            - name: Missed Heartbeats
+              target: ACP_HEARTBEAT_MAX_MISSED
+              type: number
+              min: 1
+              max: 1000
+              description: Once connected, consecutive missed heartbeats before the app stops its container (blank keeps 5)
+        credential_settings:
+          title: Credentials
+          collapsible: true
+          items:
+            - name: HC_ADMIN_PASSWORD
+              type: secret
+              required: false
+              description: Password for the first admin on a NEW database only (blank = admin, change forced at first sign-in)
+            - name: HC_SECRET_KEY
+              type: secret
+              required: false
+              description: Base64 of 32 bytes (openssl rand -base64 32) to encrypt stored SSH credentials. Blank generates one in the data volume. Keep it safe; it cannot be rotated yet
+  settings:
+    data_volume: hc-data         # informational
